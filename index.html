@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>伦敦圣诞一日游</title>
+<meta name="claude:search" content="一份给家庭用的伦敦一日游互动地图。地图上画着泰晤士河、八个站点和用地铁线路颜色标出的路线，地图是漫画贴纸风格，点“下一站”时一辆小红巴士会沿路线移动，镜头跟着放大。每一站写着吃什么玩什么、地铁怎么坐，还有给孩子的小任务、博物馆寻宝清单和大人的出门清单。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 布局：一屏应用。上方是标题条，中间是手绘地图，下方（宽屏在右侧）是当前站点卡片 */
+  --paper:#eef3fa; --card:#ffffff; --ink:#14213d; --muted:#56627c; --rule:#d5deec;
+  --red:#d4342a; --gold:#e9a41c; --green:#2f8f5b;
+  --land:#ffe8c6; --water:#62c2ff; --park:#9fe59a; --walk:#5a6480; --line:#1b2340; --sticker:#ffffff;
+  --northern:#1d1d1d; --circle:#f5c400; --lizzy:#6950a1; --picc:#1a2fb5; --rail:#d9488f;
+  --display:"ZCOOL KuaiLe","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --paper:#0e1526; --card:#182238; --ink:#eef2fa; --muted:#a6b1c8; --rule:#2b3854;
+  --red:#ff6a5e; --gold:#f5bd45; --green:#5fc78f;
+  --land:#2a2f5c; --water:#2f7fe0; --park:#2f8a58; --walk:#c3cbe0; --line:#070a16; --sticker:#fbf7ea;
+  --northern:#e6e6e6; --circle:#ffd426; --lizzy:#a58ae0; --picc:#7d8dff; --rail:#f07ab5;}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --paper:#0e1526; --card:#182238; --ink:#eef2fa; --muted:#a6b1c8; --rule:#2b3854;
+  --red:#ff6a5e; --gold:#f5bd45; --green:#5fc78f;
+  --land:#2a2f5c; --water:#2f7fe0; --park:#2f8a58; --walk:#c3cbe0; --line:#070a16; --sticker:#fbf7ea;
+  --northern:#e6e6e6; --circle:#ffd426; --lizzy:#a58ae0; --picc:#7d8dff; --rail:#f07ab5;}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 var(--body);overflow:hidden}
+h1,h2,h3{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0;line-height:1.25}
+p{margin:0} ul{margin:0;padding-left:1.2em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) minmax(0,46%);grid-template-columns:minmax(0,1fr)}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--card);border-bottom:2px solid var(--rule);flex-wrap:wrap}
+.bar h1{font-size:1.25rem;margin-right:auto}
+.bar .who{color:var(--muted);font-weight:500;white-space:nowrap}
+.pill{border:2px solid var(--rule);background:var(--paper);border-radius:999px;padding:2px 12px;font-weight:500}
+.mapwrap{position:relative;min-height:0;background:#ffe8c6}
+#map{--land:#ffe8c6;--water:#62c2ff;--park:#9fe59a;--walk:#5a6480;--line:#1b2340;--sticker:#fff;--muted:#56627c;--red:#d4342a;--gold:#e9a41c;--northern:#1d1d1d;--circle:#f5c400;--lizzy:#6950a1;--picc:#1a2fb5}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#map.drag{cursor:grabbing}
+.maptools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
+.maptools .pill{background:var(--card)}
+.maptools .sq{width:42px;height:42px;padding:0;border-radius:12px;font-size:1.25rem;line-height:1;font-family:var(--display)}
+.maptools .sq[aria-pressed="true"]{background:var(--gold)}
+.hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:2px 12px;font-size:.8rem;white-space:nowrap;max-width:calc(100% - 130px);overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.hint.off{display:none}
+.app.big{grid-template-rows:auto minmax(0,1fr) auto}
+.app.big .panels{display:none}
+
+.legend{position:absolute;left:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.75rem;background:var(--card);border-radius:10px;padding:4px 10px;max-width:calc(100% - 24px)}
+.legend span::before{content:"";display:inline-block;width:16px;height:5px;border-radius:3px;background:var(--lc);vertical-align:middle;margin-right:4px}
+/* 漫画贴纸风：粗墨线、网点、硬阴影 */
+.bar{border-bottom:3px solid var(--line)}
+.bar h1{color:var(--red);font-size:1.45rem}
+.pill{border:2px solid var(--line);box-shadow:2px 2px 0 var(--line)}
+.legend{border:2px solid var(--line)}
+#map text{font-family:var(--display);fill:#1b2340}
+#map .area{font-size:13px;letter-spacing:.15em;fill:var(--muted);paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round}
+#map .river{fill:#fff;font-size:13px;letter-spacing:.3em}
+#map .ink{stroke:var(--line);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+#map .bub rect{fill:var(--sticker);stroke:var(--line);stroke-width:2}
+#map .stn text{font-size:11px}
+#map .pin{cursor:pointer}
+#map .pin .shadow{fill:var(--line)}
+#map .pin .disc{fill:var(--sticker);stroke:var(--line);stroke-width:3}
+#map .pin.active .disc{stroke:var(--red);stroke-width:5}
+#map .pin .badge{fill:var(--red);stroke:var(--line);stroke-width:2}
+#map .pin .num{font-size:12px;fill:#fff;text-anchor:middle}
+#map .pin .name{font-size:13px;text-anchor:middle}
+#map.far .pin:not(.active) .bub{visibility:hidden}
+#map.far .area{visibility:hidden}
+#map .ico *{stroke:#1b2340;stroke-width:1.5;stroke-linejoin:round}
+#map .doodle{fill:var(--sticker);stroke:var(--line);stroke-width:1.5;opacity:.5;vector-effect:non-scaling-stroke}
+#map .seg-o{fill:none;stroke:var(--line);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:8;opacity:.2}
+#map .seg-o.on{opacity:1;stroke-width:12}
+#map .seg{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:4;opacity:.35}
+#map .seg.walk{stroke-dasharray:2 9}
+#map .seg.on{opacity:1;stroke-width:7}
+#map .seg.walk.on{stroke-width:6}
+#map .bob{animation:bob .45s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-5px)}}
+</style>
+
+<div class="app">
+  <header class="bar">
+    <h1>伦敦圣诞一日游</h1>
+    <span class="who">两家人 · 4 位大人 · 4 个小朋友</span>
+    <button class="pill" id="openinfo" type="button">地铁表和清单</button>
+  </header>
+
+  <div class="mapwrap">
+    <svg id="map" viewBox="0 0 1000 690" preserveAspectRatio="xMidYMid meet" role="img" aria-label="伦敦市中心手绘路线图">
+      <defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.7" fill="var(--line)" opacity=".13"/></pattern></defs>
+      <rect x="-3000" y="-3000" width="7000" height="7000" fill="var(--land)"/>
+      <rect x="-3000" y="-3000" width="7000" height="7000" fill="url(#dots)"/>
+      <g fill="var(--park)" class="ink">
+        <rect x="176" y="236" width="38" height="32" rx="12"/>
+        <rect x="258" y="176" width="42" height="34" rx="12"/>
+        <rect x="298" y="354" width="44" height="36" rx="12"/>
+        <rect x="834" y="640" width="40" height="24" rx="10"/>
+        <rect x="866" y="546" width="30" height="26" rx="9"/>
+      </g>
+      <g fill="#3fae5f" class="ink" stroke-width="2">
+        <circle cx="188" cy="250" r="7"/><circle cx="203" cy="256" r="6"/><circle cx="272" cy="190" r="7"/><circle cx="288" cy="197" r="6"/><circle cx="312" cy="368" r="7"/><circle cx="329" cy="376" r="6"/>
+      </g>
+      <path d="M230 780 C250 640 290 560 326 545 S440 515 493 519 S610 528 646 539 S800 580 897 612 S1010 642 1120 664" fill="none" stroke="var(--line)" stroke-width="60" stroke-linecap="round"/>
+      <path d="M230 780 C250 640 290 560 326 545 S440 515 493 519 S610 528 646 539 S800 580 897 612 S1010 642 1120 664" fill="none" stroke="var(--water)" stroke-width="52" stroke-linecap="round"/>
+      <g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85">
+        <path d="M268 640 q6 -6 12 0 t12 0"/><path d="M360 528 q6 -6 12 0 t12 0"/><path d="M455 530 q6 -6 12 0 t12 0"/><path d="M590 536 q6 -6 12 0 t12 0"/><path d="M770 566 q6 -6 12 0 t12 0"/><path d="M940 634 q6 -6 12 0 t12 0"/><path d="M680 556 q6 -6 12 0 t12 0"/>
+      </g>
+      <g stroke="var(--line)" stroke-width="9" stroke-linecap="round"><path d="M320 574 L332 516"/><path d="M490 548 L496 490"/><path d="M642 568 L650 510"/><path d="M720 588 L732 530"/></g>
+      <g stroke="var(--sticker)" stroke-width="4" stroke-linecap="round"><path d="M320 574 L332 516"/><path d="M490 548 L496 490"/><path d="M642 568 L650 510"/><path d="M720 588 L732 530"/></g>
+      <g class="ink">
+        <path d="M545 512 h30 l-6 10 h-18z" fill="#ff5a4d" stroke-width="2"/><path d="M560 512 v-20 l14 16z" fill="#fff" stroke-width="2"/>
+      </g>
+      <g class="ink">
+        <path d="M887 646 L907 578" stroke="var(--line)" stroke-width="13" fill="none"/>
+        <path d="M887 646 L907 578" stroke="#5b8def" stroke-width="7" fill="none"/>
+        <rect x="882" y="616" width="18" height="18" fill="#e8d5a8"/><path d="M880 616 l11 -12 l11 12z" fill="#5b8def"/>
+        <rect x="892" y="590" width="18" height="18" fill="#e8d5a8"/><path d="M890 590 l11 -12 l11 12z" fill="#5b8def"/>
+      </g>
+      <g class="ink" transform="translate(930 70)">
+        <g stroke-width="4"><path d="M0 -44 v-14 M0 44 v14 M-44 0 h-14 M44 0 h14 M-31 -31 l-10 -10 M31 -31 l10 -10 M-31 31 l-10 10 M31 31 l10 10" fill="none"/></g>
+        <circle r="34" fill="#ffd23f"/><circle cx="-11" cy="-5" r="3.5" fill="#1b2340" stroke="none"/><circle cx="11" cy="-5" r="3.5" fill="#1b2340" stroke="none"/><path d="M-10 9 q10 10 20 0" fill="none"/>
+        <ellipse cx="-20" cy="6" rx="5" ry="3" fill="#ff9a8a" stroke="none"/><ellipse cx="20" cy="6" rx="5" ry="3" fill="#ff9a8a" stroke="none"/>
+      </g>
+      <g class="ink" fill="#fff">
+        <g transform="translate(560 90)"><path d="M0 0 a14 14 0 0 1 26 -8 a18 18 0 0 1 34 4 a12 12 0 0 1 -2 24 h-56 a12 12 0 0 1 -2 -20z"/><circle cx="20" cy="6" r="2.2" fill="#1b2340" stroke="none"/><circle cx="38" cy="6" r="2.2" fill="#1b2340" stroke="none"/><path d="M25 12 q4 4 8 0" fill="none" stroke-width="2"/></g>
+        <g transform="translate(40 110)"><path d="M0 0 a14 14 0 0 1 26 -8 a18 18 0 0 1 34 4 a12 12 0 0 1 -2 24 h-56 a12 12 0 0 1 -2 -20z"/></g>
+        <g transform="translate(380 400) scale(.8)"><path d="M0 0 a14 14 0 0 1 26 -8 a18 18 0 0 1 34 4 a12 12 0 0 1 -2 24 h-56 a12 12 0 0 1 -2 -20z"/></g>
+      </g>
+      <g id="doodles"></g>
+      <g id="routes"></g>
+      <g id="fixed"></g>
+    </svg>
+    <div class="maptools">
+      <button class="pill sq" id="zin" type="button" aria-label="放大地图">＋</button>
+      <button class="pill sq" id="zout" type="button" aria-label="缩小地图">－</button>
+      <button class="pill sq" id="recenter" type="button" aria-label="回到当前这一站" title="回到这一站">◎</button>
+      <button class="pill sq" id="overview" type="button" aria-label="看全图" title="看全图">全</button>
+      <button class="pill sq" id="big" type="button" aria-label="放大地图区域，收起文字卡片" aria-pressed="false" title="地图变大">⤢</button>
+    </div>
+    <p class="hint" id="hint">可以用手指拖动地图，两指捏合缩放</p>
+    <div class="legend" aria-label="图例">
+      <span style="--lc:var(--walk)">步行</span><span style="--lc:var(--northern)">Northern</span><span style="--lc:var(--circle)">Circle</span><span style="--lc:var(--lizzy)">Elizabeth</span><span style="--lc:var(--picc)">Piccadilly</span>
+    </div>
+  </div>
+
+<style>
+.sheet{background:var(--card);border-top:3px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.nav{display:flex;align-items:center;gap:8px;padding:8px 16px 10px;border-bottom:1px solid var(--rule)}
+.nav button{border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);border-radius:999px;padding:5px 16px;background:var(--red);color:#fff;font-family:var(--display);font-size:1.05rem}
+.nav button:active:not([disabled]){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.nav button[disabled]{opacity:.35;cursor:default}
+.nav .where{margin:0 auto;font-family:var(--display);color:var(--muted)}
+.panels{overflow-y:auto;padding:12px 16px 20px;min-height:0;flex:1}
+.panel{display:none;flex-direction:column;gap:10px}
+.panel.on{display:flex}
+.time{font-variant-numeric:tabular-nums;color:var(--red);font-weight:700}
+.panel h2{font-size:1.5rem}
+.en{color:var(--muted);font-size:.85rem}
+.note{color:var(--muted);font-size:.88rem}
+.how{border-left:6px solid var(--lc,var(--walk));padding:4px 0 4px 10px}
+.how.walk{border-left-style:dotted}
+.how b.line{display:inline-block;border:2px solid var(--lc);border-radius:6px;padding:0 6px;font-size:.82rem;margin-right:4px}
+.how small{display:block;color:var(--muted)}
+.fun{background:var(--paper);border:2px dashed var(--gold);border-radius:12px;padding:8px 12px}
+.fun b{font-family:var(--display);font-weight:400;color:var(--red)}
+.hunt{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
+.hunt div{background:var(--paper);border-radius:10px;padding:6px 10px}
+.hunt input{width:20px;height:20px;margin-top:2px;accent-color:var(--green);flex:none}
+.hunt small{display:block;color:var(--muted)}
+@media (min-width:860px),(orientation:landscape) and (min-width:560px){
+  .app{grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) min(380px,44%)}
+  .mapwrap{grid-column:1;grid-row:1/3}
+  .bar{grid-column:2;grid-row:1;border-left:3px solid var(--line);padding:6px 12px}
+  .bar .who{display:none}
+  .sheet{grid-column:2;grid-row:2;border-top:0;border-left:3px solid var(--line)}
+  .panels{padding:10px 14px 16px}
+  #big{display:none}
+}
+</style>
+
+  <section class="sheet" aria-live="polite">
+    <div class="nav">
+      <button type="button" id="prev">上一站</button>
+      <span class="where" id="where">第 1 站 / 共 8 站</span>
+      <button type="button" id="next">下一站</button>
+    </div>
+    <div class="panels">
+
+      <article class="panel on" data-step="0">
+        <div class="time">07:00 → 09:30</div>
+        <h2>出发去伦敦</h2>
+        <p>两家人从 Bournemouth 开车，停在 Holiday Inn Bloomsbury 停车场（Coram Street，WC1N 1HT）。早餐在车上吃。</p>
+        <p class="note">两辆车如果没有一起到，就在 King's Cross St Pancras 站的 Northern 线入口碰头，最晚 9:55。</p>
+        <p class="note">今天只有三个时间不能迟到：11:00 离开市场，11:50 走进 Tower Hill 地铁站，12:45 博物馆入场。按"下一站"看今天的路线。</p>
+        <p class="fun"><b>小任务</b>　进伦敦以后，第一个看到红色双层巴士的人喊"巴士！"</p>
+      </article>
+
+      <article class="panel" data-step="1">
+        <div class="time">10:05 → 11:00</div>
+        <h2>Borough Market 吃早午餐</h2>
+        <p class="en">伦敦最有名的美食市场，明天 10:00–18:00 营业</p>
+        <div class="how walk">步行到 King's Cross St Pancras 站<small>约 1 公里，12–15 分钟，跟着手机导航往北走</small></div>
+        <div class="how" style="--lc:var(--northern)"><b class="line">Northern 线</b>南行，往 Morden 方向，坐 5 站到 London Bridge<small>King's Cross → Angel → Old Street → Moorgate → Bank → London Bridge，约 10 分钟，两头都有电梯</small></div>
+        <ul>
+          <li>烤芝士三明治（Kappacasein）</li>
+          <li>炸鱼薯条（Fish! Kitchen）</li>
+          <li>海南鸡饭（Mei Mei）</li>
+          <li>甜甜圈（Bread Ahead）</li>
+        </ul>
+        <p class="note">八个人不好找座位：两位大人带孩子在长桌占座，另外两位分头去排队。摊位偶有变动，哪家香就吃哪家。</p>
+        <p class="fun"><b>小任务</b>　每个人尝一样以前没吃过的东西，然后给它打分（1–5 分）。</p>
+      </article>
+
+      <article class="panel" data-step="2">
+        <div class="time">11:10 左右</div>
+        <h2>路过 HMS Belfast 军舰</h2>
+        <p class="en">一艘真正的二战军舰，停在河里</p>
+        <div class="how walk">沿河边步道往东走<small>约 600 米，10 分钟，经过 Hay's Galleria。11 点后河边的圣诞小木屋开门，可以买热巧克力</small></div>
+        <p>不用上船，在岸边看就很壮观。</p>
+        <p class="fun"><b>小任务</b>　数一数军舰上有几门大炮。谁数得最多？</p>
+      </article>
+
+      <article class="panel" data-step="3">
+        <div class="time">11:25 → 11:50</div>
+        <h2>塔桥 Tower Bridge</h2>
+        <p class="en">130 多年前建成，桥面能像吊桥一样打开让大船通过</p>
+        <div class="how walk">继续沿河走到 Potters Fields Park，再上桥<small>约 600 米。先在草地拍全景合影，再过桥，人行道免费，推车能走</small></div>
+        <p class="note">桥上风很大，上桥前把帽子和外套穿好。过桥后左手边的城堡是伦敦塔。</p>
+        <p class="fun"><b>小任务</b>　走到桥正中间，找到桥面分成两半的那条缝，一只脚踩一边。</p>
+      </article>
+
+      <article class="panel" data-step="4">
+        <div class="time">12:45 → 16:00</div>
+        <h2>大英博物馆寻宝</h2>
+        <p class="en">British Museum，10:00–17:00 开放，免费</p>
+        <div class="how walk">下桥走到 Tower Hill 地铁站，<b>11:50 前进站</b><small>沿伦敦塔外墙走，约 6 分钟</small></div>
+        <div class="how" style="--lc:var(--circle)"><b class="line">Circle 线</b>往 King's Cross / Hammersmith 方向，坐 5 站到 Farringdon<small>Tower Hill → Aldgate → Liverpool Street → Moorgate → Barbican → Farringdon，约 12 分钟，大约 10 分钟一班。同站台的绿色 District 线不要上</small></div>
+        <div class="how" style="--lc:var(--lizzy)"><b class="line">Elizabeth 线</b>西行，往 Paddington 方向，坐 1 站到 Tottenham Court Road<small>站内跟紫色指示牌换乘，约 3 分钟。全程电梯</small></div>
+        <div class="how walk">出站往北步行 7 分钟到博物馆正门<small>进门要过安检，尽量 12:30 到门口</small></div>
+        <p>馆很大，只找下面六件宝贝就够了。中途在大中庭的咖啡座歇一歇。</p>
+        <div class="hunt">
+          <div><span>木乃伊<small>楼上 62–63 号厅。找一找猫的木乃伊</small></span></div>
+          <div><span>罗塞塔石碑<small>4 号厅。上面有三种文字</small></span></div>
+          <div><span>国王猎狮子的石刻<small>10 号厅。数数有几头狮子</small></span></div>
+          <div><span>复活节岛石像<small>24 号厅。比爸爸还高</small></span></div>
+          <div><span>刘易斯棋子<small>40 号厅。900 年前的国际象棋</small></span></div>
+          <div><span>萨顿胡头盔<small>41 号厅。古代国王的头盔</small></span></div>
+        </div>
+        <p class="note">展厅号以馆内地图为准。推车可以进，有电梯。</p>
+      </article>
+
+      <article class="panel" data-step="5">
+        <div class="time">16:20 → 17:30</div>
+        <h2>唐人街吃晚饭</h2>
+        <p class="en">Chinatown，主街叫 Gerrard Street</p>
+        <div class="how walk">从博物馆往南步行<small>约 1 公里，15 分钟。天已经黑了，街上的圣诞灯都亮了</small></div>
+        <ul>
+          <li>八个人最好今晚先订位，要一张大圆桌</li>
+          <li>饭后买鲷鱼烧或鸡蛋仔冰淇淋边走边吃</li>
+          <li>想带零食回家可以逛亚洲超市</li>
+        </ul>
+        <p class="fun"><b>小任务</b>　找到一座牌楼和一对石狮子，在灯笼下面拍一张全家福。</p>
+      </article>
+
+      <article class="panel" data-step="6">
+        <div class="time">17:30 → 18:30</div>
+        <h2>Leicester Square 和圣诞灯</h2>
+        <div class="how walk">从唐人街走 2 分钟</div>
+        <ul>
+          <li>积木玩具旗舰店：有积木搭的地铁车厢，免费逛</li>
+          <li>广场中间的圣诞集市</li>
+          <li>还有力气就往西走 5 分钟，看 Regent Street 头顶的天使灯</li>
+        </ul>
+        <p class="note">店里很挤，大人分两组：一组带孩子进去，一组带推车在广场等。孩子累了就跳过这一站。</p>
+        <p class="fun"><b>小任务</b>　抬头找一找：今晚的圣诞灯里，你最喜欢哪一种形状？</p>
+      </article>
+
+      <article class="panel" data-step="7">
+        <div class="time">18:30 → 21:30</div>
+        <h2>回停车场，开车回家</h2>
+        <div class="how" style="--lc:var(--picc)"><b class="line">Piccadilly 线</b>往 Cockfosters 方向，坐 3 站到 Russell Square<small>Leicester Square → Covent Garden → Holborn → Russell Square，约 6 分钟。这两站不是无障碍站：要走扶梯，Russell Square 有一小段楼梯，两位大人一起抬推车</small></div>
+        <div class="how walk">出站走 4 分钟到停车场<small>也可以从 Leicester Square 直接步行回来，约 1.6 公里、25 分钟</small></div>
+        <p>大约 19:00 出发，21:30 到家。小朋友可以在车上睡觉了。</p>
+        <p class="fun"><b>小任务</b>　睡着之前，每人说一件今天最喜欢的事。</p>
+      </article>
+
+    </div>
+  </section>
+</div>
+
+<style>
+.overlay{position:fixed;inset:0;background:rgba(10,16,30,.55);display:none;z-index:20;padding:16px;overflow-y:auto}
+.overlay.on{display:block}
+.dialog{background:var(--card);border-radius:16px;max-width:680px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.dialog header{display:flex;align-items:center;gap:8px}
+.dialog h2{font-size:1.4rem;margin-right:auto}
+.dialog h3{font-size:1.1rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--lc);vertical-align:-2px;margin-right:6px}
+.pack{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
+.pack label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.pack input{width:20px;height:20px;accent-color:var(--green)}
+</style>
+<div class="overlay" id="info" role="dialog" aria-modal="true" aria-labelledby="infot">
+  <div class="dialog">
+    <header><h2 id="infot">地铁表和清单</h2><button class="pill" id="closeinfo" type="button">关闭</button></header>
+    <div class="scroll"><table>
+      <tr><th>线路</th><th>从 → 到</th><th>方向</th><th>站数</th><th>推车</th></tr>
+      <tr><td><span class="sw" style="--lc:var(--northern)"></span>Northern</td><td>King's Cross → London Bridge</td><td>南行，往 Morden</td><td>5</td><td>电梯</td></tr>
+      <tr><td><span class="sw" style="--lc:var(--circle)"></span>Circle</td><td>Tower Hill → Farringdon</td><td>往 King's Cross</td><td>5</td><td>电梯</td></tr>
+      <tr><td><span class="sw" style="--lc:var(--lizzy)"></span>Elizabeth</td><td>Farringdon → Tottenham Court Road</td><td>西行，往 Paddington</td><td>1</td><td>电梯</td></tr>
+      <tr><td><span class="sw" style="--lc:var(--picc)"></span>Piccadilly</td><td>Leicester Square → Russell Square</td><td>往 Cockfosters</td><td>3</td><td>扶梯和楼梯</td></tr>
+    </table></div>
+    <h3>怎么买票</h3>
+    <ul>
+      <li>四位大人每人用自己的一张银行卡或手机刷闸机，进站出站都刷同一张。</li>
+      <li>11 岁以下的孩子跟着刷卡的大人免费，和推车一起走宽闸机。</li>
+      <li>出门前在 TfL Go 应用或 tfl.gov.uk 看一眼这四条线有没有延误。</li>
+    </ul>
+    <h3>来不及的时候</h3>
+    <ul>
+      <li><b>11:20 还没走到 Potters Fields Park：</b>不过桥了。看完塔桥走回 London Bridge 站（12 分钟），坐 <span class="sw" style="--lc:var(--rail)"></span>Thameslink 火车到 Farringdon，再换 Elizabeth 线 1 站。</li>
+      <li><b>早上 10:20 以后才到市场：</b>吃完直接回 London Bridge 站，走上面同一条路线去博物馆。</li>
+      <li><b>下午孩子累了：</b>唐人街吃完饭就回停车场。</li>
+    </ul>
+    <h3>给大人的提醒</h3>
+    <ul>
+      <li><b>拥堵费 £18：</b>停车场在收费区内。当天在 TfL 官网付清，之后三天内补交是 £21。</li>
+      <li><b>ULEZ：</b>较老的柴油车今晚在 TfL 官网查一下车牌。</li>
+      <li><b>天气：</b>阴天，约 11°C，风大，带防风外套。</li>
+      <li><b>走散了：</b>和孩子约好，原地站着不动等大人回来找。两家大人互相存好手机号。</li>
+      <li><b>进出站点人数：</b>每次上车、下车、出站都数一遍，4 个小朋友、4 位大人。</li>
+    </ul>
+    <h3>出门清单</h3>
+    <ul class="pack">
+      <li><label><input type="checkbox" id="p1" data-pack>两家人的博物馆门票（手机截图）</label></li>
+      <li><label><input type="checkbox" id="p2" data-pack>停车预订确认</label></li>
+      <li><label><input type="checkbox" id="p3" data-pack>每位大人一张银行卡或手机支付</label></li>
+      <li><label><input type="checkbox" id="p4" data-pack>防风外套、帽子、手套</label></li>
+      <li><label><input type="checkbox" id="p5" data-pack>推车毯子和雨罩</label></li>
+      <li><label><input type="checkbox" id="p6" data-pack>车上的早餐和水</label></li>
+      <li><label><input type="checkbox" id="p7" data-pack>零食和湿巾</label></li>
+      <li><label><input type="checkbox" id="p8" data-pack>充电宝</label></li>
+      <li><label><input type="checkbox" id="p9" data-pack>尿布和换洗衣物</label></li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  var svg=document.getElementById('map'), routes=document.getElementById('routes'), fixed=document.getElementById('fixed');
+  var FULL=[75,-30,875,725];
+  var COL={walk:'var(--walk)',northern:'var(--northern)',circle:'var(--circle)',lizzy:'var(--lizzy)',picc:'var(--picc)'};
+  var car=[215,187],kx=[225,49],lb=[744,619],mk=[688,612],bel=[812,606],tb=[897,612],th=[881,516],far=[486,283],tcr=[125,367],bm=[181,303],ct=[125,474],ls=[138,505],rs=[217,223];
+  var steps=[
+    {at:car,name:'停车场',ico:'car',mission:'m1',segs:[]},
+    {at:mk,name:'Borough Market',ico:'market',mission:'m2',segs:[{c:'walk',pts:[car,kx]},{c:'northern',pts:[kx,[475,18],[728,160],[714,320],[714,438],lb]},{c:'walk',pts:[lb,mk]}]},
+    {at:bel,name:'军舰',ico:'ship',mission:'m3',segs:[{c:'walk',pts:[mk,[740,600],[812,618]]}]},
+    {at:tb,name:'塔桥',ico:'bridge',mission:'m4',segs:[{c:'walk',pts:[[812,618],[858,636],[888,640],tb]}]},
+    {at:bm,name:'大英博物馆',ico:'museum',mission:'m5',segs:[{c:'walk',pts:[tb,[903,584],th]},{c:'circle',pts:[th,[896,416],[801,338],[714,320],[585,280],far]},{c:'lizzy',pts:[far,tcr]},{c:'walk',pts:[tcr,bm]}]},
+    {at:ct,name:'唐人街',ico:'lantern',mission:'m6',segs:[{c:'walk',pts:[bm,[150,380],ct]}]},
+    {at:ls,name:'Leicester Sq',ico:'star',mission:'m7',segs:[{c:'walk',pts:[ct,ls]}]},
+    {at:car,name:'停车场',mission:'m8',pin:0,segs:[{c:'picc',pts:[ls,[218,447],[278,347],rs]},{c:'walk',pts:[rs,car]}]}
+  ];
+  function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+  function fix(x,y){var g=el('g',{'class':'fix'},fixed);g._x=x;g._y=y;return g}
+  function txt(g,s,a){var t=el('text',a,g);t.textContent=s;return t}
+
+  // 对话气泡标签
+  var bubs=[];
+  function bubble(g,s,a){
+    var b=el('g',{'class':'bub'},g),r=el('rect',{rx:8},b),t=txt(b,s,a);
+    bubs.push([t,r]);return t;
+  }
+  function sizeBubs(){bubs.forEach(function(p){
+    var bb;try{bb=p[0].getBBox()}catch(e){return}
+    p[1].setAttribute('x',bb.x-6);p[1].setAttribute('y',bb.y-2);p[1].setAttribute('width',bb.width+12);p[1].setAttribute('height',bb.height+4);
+  })}
+
+  // 背景小房子和小树（固定种子，每次打开都一样）
+  var RIV=[[253,700],[326,545],[493,519],[576,523],[646,539],[726,559],[897,612],[1000,645]];
+  function riverY(x){
+    if(x<RIV[0][0])return 9999;
+    for(var i=1;i<RIV.length;i++)if(x<=RIV[i][0]){var a=RIV[i-1],b=RIV[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}
+    return 645;
+  }
+  var seed=23,doodles=document.getElementById('doodles');
+  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+  for(var n=0,made=0;n<400&&made<46;n++){
+    var x=20+rnd()*960,y=20+rnd()*650,ok=Math.abs(y-riverY(x))>50&&!(x<300&&y>560);
+    steps.forEach(function(s){if(Math.hypot(s.at[0]-x,s.at[1]-y)<55)ok=false});
+    if(x>850&&y<150)ok=false;
+    if(!ok)continue;made++;
+    if(made%3===0){el('circle',{cx:x,cy:y,r:7,'class':'doodle',style:'fill:var(--park)'},doodles)}
+    else{var w=12+rnd()*8,h=9+rnd()*10;el('path',{d:'M'+x+' '+y+'h'+w+'v'+(-h)+'l'+(-w/2)+' '+(-7)+'l'+(-w/2)+' 7z','class':'doodle'},doodles)}
+  }
+
+  // 区域名称
+  [['BLOOMSBURY',330,120],['SOHO',50,430],['CITY 金融城',620,410],['SOUTH BANK 南岸',430,655]].forEach(function(a){
+    txt(fix(a[1],a[2]),a[0],{'class':'area','text-anchor':'middle'});
+  });
+  txt(fix(420,524),'泰 晤 士 河',{'class':'river','text-anchor':'middle',y:5});
+
+  // 路线和车站
+  steps.forEach(function(s,i){
+    s.els=[];
+    s.segs.forEach(function(sg){
+      var d=sg.pts.map(function(p,j){return (j?'L':'M')+p[0]+' '+p[1]}).join(' ');
+      if(sg.c!=='walk')s.els.push(el('path',{d:d,'class':'seg-o'},routes));
+      s.els.push(el('path',{d:d,'class':'seg '+(sg.c==='walk'?'walk':''),stroke:COL[sg.c]},routes));
+      if(sg.c!=='walk')sg.pts.forEach(function(p){
+        var g=fix(p[0],p[1]);g.classList.add('stn');
+        el('circle',{r:5,fill:'#fff',stroke:'var(--line)','stroke-width':2.5},g);
+      });
+    });
+  });
+  // 车站名只在坐这段车的那一站显示，避免和贴纸挤在一起
+  var stLabels=[];
+  [["King's Cross",kx,16,4,'start',1],['London Bridge',lb,0,34,'middle',1],['Tower Hill',th,-14,4,'end',4],['Farringdon',far,0,-14,'middle',4],['Tottenham Court Rd',tcr,-14,4,'end',4],['Leicester Square',ls,-30,4,'end',7],['Russell Square',rs,16,4,'start',7]].forEach(function(a){
+    var g=fix(a[1][0],a[1][1]);g.classList.add('stn');bubble(g,a[0],{x:a[2],y:a[3],'text-anchor':a[4]});
+    g.style.visibility='hidden';stLabels.push([g,a[5]]);
+  });
+
+  // 站点贴纸
+  var ICO={
+    car:'<rect x="-13" y="-2" width="26" height="9" rx="3" fill="#ff5a4d"/><path d="M-8 -2 L-5 -9 H5 L8 -2Z" fill="#ffd0c8"/><circle cx="-7" cy="8" r="3.5" fill="#444"/><circle cx="7" cy="8" r="3.5" fill="#444"/>',
+    market:'<rect x="-11" y="-2" width="22" height="12" fill="#fff"/><path d="M-14 -2 L-11 -11 H11 L14 -2Z" fill="#4cc38a"/><circle cx="-5" cy="4" r="3" fill="#ffd23f"/><circle cx="4" cy="4" r="3" fill="#ff5a4d"/>',
+    ship:'<path d="M-14 2 H14 L10 10 H-10Z" fill="#9aa7bd"/><rect x="-6" y="-5" width="12" height="7" fill="#c7d0df"/><rect x="-2" y="-12" width="4" height="7" fill="#c7d0df"/>',
+    bridge:'<rect x="-11" y="-8" width="6" height="18" fill="#e8d5a8"/><rect x="5" y="-8" width="6" height="18" fill="#e8d5a8"/><path d="M-12 -8 L-8 -14 L-4 -8Z" fill="#5b8def"/><path d="M4 -8 L8 -14 L12 -8Z" fill="#5b8def"/><rect x="-5" y="-4" width="10" height="3" fill="#62c2ff"/><rect x="-5" y="4" width="10" height="3" fill="#62c2ff"/>',
+    museum:'<path d="M-14 -3 L0 -13 L14 -3Z" fill="#f3e6c4"/><rect x="-12" y="-3" width="24" height="3" fill="#e0cf9f"/><rect x="-10" y="0" width="4" height="9" fill="#fff"/><rect x="-2" y="0" width="4" height="9" fill="#fff"/><rect x="6" y="0" width="4" height="9" fill="#fff"/><rect x="-13" y="9" width="26" height="3" fill="#e0cf9f"/>',
+    lantern:'<rect x="-4" y="-14" width="8" height="3" fill="#ffd23f"/><ellipse cx="0" cy="-1" rx="10" ry="10.5" fill="#ff5a4d"/><rect x="-2" y="9.5" width="4" height="5" fill="#ffd23f"/>',
+    star:'<polygon points="0,-14 4,-4 14,-4 6,3 9,13 0,7 -9,13 -6,3 -14,-4 -4,-4" fill="#ffd23f"/>'
+  };
+  var pins=[];
+  steps.forEach(function(s,i){
+    if(s.pin!==undefined)return;
+    var g=fix(s.at[0],s.at[1]);g.classList.add('pin');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label','第 '+(i+1)+' 站 '+s.name);
+    el('circle',{r:22,cx:3,cy:4,'class':'shadow'},g);
+    el('circle',{r:22,'class':'disc'},g);
+    el('g',{'class':'ico'},g).innerHTML=ICO[s.ico];
+    el('circle',{r:9,cx:-17,cy:-17,'class':'badge'},g);
+    txt(g,String(i+1),{'class':'num',x:-17,y:-12.5});
+    var up=(i===0||i===1||i===2||i===3||i===5);
+    bubble(g,s.name,{'class':'name',y:up?-32:42});
+    g.addEventListener('click',function(){go(i,false)});
+    g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go(i,false)}});
+    pins[i]=g;
+  });
+  sizeBubs();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizeBubs);
+
+  // 小红巴士
+  var me=fix(car[0],car[1]);
+  el('g',{'class':'bob'},me).innerHTML='<g transform="translate(0 -30)"><ellipse cx="0" cy="30" rx="12" ry="3.5" fill="#1b2340" opacity=".3"/><rect x="-15" y="-14" width="30" height="26" rx="6" fill="#ff3b30" stroke="#1b2340" stroke-width="2.5"/><rect x="-11" y="-10" width="22" height="7" rx="2" fill="#bfe6ff" stroke="#1b2340" stroke-width="1.5"/><circle cx="-6" cy="2" r="3.6" fill="#fff" stroke="#1b2340" stroke-width="1.5"/><circle cx="6" cy="2" r="3.6" fill="#fff" stroke="#1b2340" stroke-width="1.5"/><circle cx="-5.3" cy="2.5" r="1.6" fill="#1b2340"/><circle cx="6.7" cy="2.5" r="1.6" fill="#1b2340"/><path d="M-4 8 q4 3 8 0" fill="none" stroke="#1b2340" stroke-width="1.5" stroke-linecap="round"/><circle cx="-8" cy="13" r="3.5" fill="#333" stroke="#1b2340" stroke-width="1.5"/><circle cx="8" cy="13" r="3.5" fill="#333" stroke="#1b2340" stroke-width="1.5"/></g>';
+
+  // 镜头
+  var view=FULL.slice(), viewAnim=0;
+  function fit(b){
+    var r=svg.getBoundingClientRect(), a=(r.width||1)/(r.height||1), x=b[0],y=b[1],w=b[2],h=b[3];
+    if(w/h<a){var nw=h*a;x-=(nw-w)/2;w=nw}else{var nh=w/a;y-=(nh-h)/2;h=nh}
+    return [x,y,w,h];
+  }
+  function apply(b){
+    view=b;var f=fit(b);
+    svg.setAttribute('viewBox',f.join(' '));
+    var u=f[2]/(svg.getBoundingClientRect().width||1);
+    var k=fixed.children;
+    var s=u*Math.max(.62,Math.min(1,1.6/u));
+    for(var i=0;i<k.length;i++)k[i].setAttribute('transform','translate('+k[i]._x+' '+k[i]._y+') scale('+(k[i]===me?u:s)+')');
+    svg.classList.toggle('far',u>1.75);
+  }
+  var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function fly(to,ms){
+    cancelAnimationFrame(viewAnim);
+    if(still||!ms){apply(to);return}
+    var from=view.slice(),t0=performance.now();
+    (function tick(now){
+      var t=Math.min(1,(now-t0)/ms),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+      apply(from.map(function(v,i){return v+(to[i]-v)*e}));
+      if(t<1)viewAnim=requestAnimationFrame(tick);
+    })(t0);
+  }
+  function boxOf(s){
+    var pts=[s.at];s.segs.forEach(function(g){pts=pts.concat(g.pts)});
+    var xs=pts.map(function(p){return p[0]}),ys=pts.map(function(p){return p[1]});
+    var x0=Math.min.apply(0,xs),x1=Math.max.apply(0,xs),y0=Math.min.apply(0,ys),y1=Math.max.apply(0,ys);
+    var w=Math.max(x1-x0,150),h=Math.max(y1-y0,150),cx=(x0+x1)/2,cy=(y0+y1)/2,pad=1.45;
+    return [cx-w*pad/2,cy-h*pad/2,w*pad,h*pad];
+  }
+
+  // 小红点沿路线移动
+  var meAnim=0;
+  function travel(s){
+    cancelAnimationFrame(meAnim);
+    var pts=[];s.segs.forEach(function(g){pts=pts.concat(g.pts)});
+    if(still||pts.length<2){me._x=s.at[0];me._y=s.at[1];apply(view);return}
+    var len=[0];for(var i=1;i<pts.length;i++)len[i]=len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+    var total=len[len.length-1],ms=Math.min(3200,900+total*2.2),t0=performance.now()+500;
+    me._x=pts[0][0];me._y=pts[0][1];
+    (function tick(now){
+      var t=Math.max(0,Math.min(1,(now-t0)/ms)),d=t*total,j=1;
+      while(j<len.length-1&&len[j]<d)j++;
+      var f=(d-len[j-1])/((len[j]-len[j-1])||1);
+      me._x=pts[j-1][0]+(pts[j][0]-pts[j-1][0])*f;me._y=pts[j-1][1]+(pts[j][1]-pts[j-1][1])*f;
+      var u=fit(view)[2]/(svg.getBoundingClientRect().width||1);
+      me.setAttribute('transform','translate('+me._x+' '+me._y+') scale('+u+')');
+      if(t<1)meAnim=requestAnimationFrame(tick);
+    })(performance.now());
+  }
+
+  // 切换站点
+  var cur=0, panels=document.querySelectorAll('.panel');
+  function go(i,ride){
+    i=Math.max(0,Math.min(steps.length-1,i));
+    var forward=(i===cur+1);cur=i;var s=steps[i];
+    panels.forEach(function(p){p.classList.toggle('on',+p.dataset.step===i)});
+    document.querySelector('.panels').scrollTop=0;
+    document.getElementById('where').textContent='第 '+(i+1)+' 站 / 共 '+steps.length+' 站';
+    document.getElementById('prev').disabled=i===0;
+    document.getElementById('next').disabled=i===steps.length-1;
+    steps.forEach(function(t,j){t.els.forEach(function(e){e.classList.toggle('on',j===i)})});
+    pins.forEach(function(p,j){if(p)p.classList.toggle('active',j===(s.pin!==undefined?s.pin:i))});
+    stLabels.forEach(function(a){a[0].style.visibility=a[1]===i?'visible':'hidden'});
+    fly(i===0?FULL:boxOf(s),700);
+    if(forward&&ride!==false)travel(s);else{cancelAnimationFrame(meAnim);me._x=s.at[0];me._y=s.at[1];apply(view)}
+  }
+  document.getElementById('prev').addEventListener('click',function(){go(cur-1)});
+  document.getElementById('next').addEventListener('click',function(){go(cur+1)});
+  document.getElementById('overview').addEventListener('click',function(){fly(FULL,600)});
+  document.getElementById('recenter').addEventListener('click',function(){fly(cur===0?FULL:boxOf(steps[cur]),600)});
+
+  // 放大、缩小、拖动、双指缩放
+  var hint=document.getElementById('hint');
+  function upp(){return fit(view)[2]/(svg.getBoundingClientRect().width||1)}
+  function clampView(b){
+    if(fit(b)[2]>fit(FULL)[2]*1.01)return FULL.slice();
+    var cx=Math.max(FULL[0],Math.min(FULL[0]+FULL[2],b[0]+b[2]/2)),cy=Math.max(FULL[1],Math.min(FULL[1]+FULL[3],b[1]+b[3]/2));
+    return [cx-b[2]/2,cy-b[3]/2,b[2],b[3]];
+  }
+  function zoomBy(f,ms){
+    var w=view[2]*f,h=view[3]*f;
+    if(w<110)return;
+    var to=clampView([view[0]+(view[2]-w)/2,view[1]+(view[3]-h)/2,w,h]);
+    if(ms)fly(to,ms);else{cancelAnimationFrame(viewAnim);apply(to)}
+  }
+  document.getElementById('zin').addEventListener('click',function(){zoomBy(.65,250)});
+  document.getElementById('zout').addEventListener('click',function(){zoomBy(1/.65,250)});
+  svg.addEventListener('wheel',function(e){e.preventDefault();zoomBy(e.deltaY>0?1.15:.87,0)},{passive:false});
+  var ptrs={},moved=false,lastDist=0;
+  function ids(){return Object.keys(ptrs)}
+  svg.addEventListener('pointerdown',function(e){ptrs[e.pointerId]=[e.clientX,e.clientY];moved=false;lastDist=0});
+  addEventListener('pointermove',function(e){
+    var p=ptrs[e.pointerId];if(!p)return;
+    var k=ids();
+    if(k.length===1){
+      var dx=e.clientX-p[0],dy=e.clientY-p[1];
+      if(!moved&&Math.hypot(dx,dy)<6)return;
+      if(!moved){moved=true;cancelAnimationFrame(viewAnim);svg.classList.add('drag');hint.classList.add('off')}
+      var u=upp();apply(clampView([view[0]-dx*u,view[1]-dy*u,view[2],view[3]]));
+      ptrs[e.pointerId]=[e.clientX,e.clientY];
+    }else if(k.length===2){
+      ptrs[e.pointerId]=[e.clientX,e.clientY];
+      var a=ptrs[k[0]],b=ptrs[k[1]],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(lastDist&&d){moved=true;hint.classList.add('off');zoomBy(lastDist/d,0)}
+      lastDist=d;
+    }
+  });
+  function lift(e){delete ptrs[e.pointerId];lastDist=0;svg.classList.remove('drag')}
+  addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+  svg.addEventListener('click',function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+
+  // 地图变大：收起文字卡片
+  var bigBtn=document.getElementById('big'),app=document.querySelector('.app');
+  bigBtn.addEventListener('click',function(){
+    var on=app.classList.toggle('big');bigBtn.setAttribute('aria-pressed',on);
+    requestAnimationFrame(function(){apply(view)});
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.target.tagName==='INPUT')return;
+    if(e.key==='ArrowRight')go(cur+1);else if(e.key==='ArrowLeft')go(cur-1);else if(e.key==='Escape')info.classList.remove('on');
+  });
+  addEventListener('resize',function(){apply(view)});
+
+  // 清单弹层
+  var info=document.getElementById('info');
+  document.getElementById('openinfo').addEventListener('click',function(){info.classList.add('on');document.getElementById('closeinfo').focus()});
+  document.getElementById('closeinfo').addEventListener('click',function(){info.classList.remove('on')});
+  info.addEventListener('click',function(e){if(e.target===info)info.classList.remove('on')});
+
+  // 出门清单保存在本机
+  var KEY='london-day-2026-12-23', saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){saved={}}
+  document.querySelectorAll('input[type=checkbox]').forEach(function(b){
+    if(saved[b.id])b.checked=true;
+    b.addEventListener('change',function(){saved[b.id]=b.checked;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}});
+  });
+  apply(FULL);
+  go(0,false);
+})();
+</script>
+</body>
+</html>
