@@ -366,7 +366,7 @@ td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertic
 (function(){
   var NS='http://www.w3.org/2000/svg';
   var svg=document.getElementById('map'), routes=document.getElementById('routes'), fixed=document.getElementById('fixed');
-  var FULL=[75,-30,875,725];
+  var FULL=[30,-30,965,725];
   var COL={walk:'var(--walk)',northern:'var(--northern)',circle:'var(--circle)',lizzy:'var(--lizzy)',picc:'var(--picc)'};
   var car=[215,187],kx=[225,49],lb=[744,619],mk=[688,612],bel=[812,606],tb=[897,612],th=[881,516],far=[486,283],tcr=[125,367],bm=[181,303],ct=[125,474],ls=[138,505],rs=[217,223];
   var steps=[
@@ -468,7 +468,7 @@ td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertic
 
   // 小红巴士
   var me=fix(car[0],car[1]);
-  el('g',{'class':'bob'},me).innerHTML='<g transform="translate(0 -30)"><ellipse cx="0" cy="30" rx="12" ry="3.5" fill="#1b2340" opacity=".3"/><rect x="-15" y="-14" width="30" height="26" rx="6" fill="#ff3b30" stroke="#1b2340" stroke-width="2.5"/><rect x="-11" y="-10" width="22" height="7" rx="2" fill="#bfe6ff" stroke="#1b2340" stroke-width="1.5"/><circle cx="-6" cy="2" r="3.6" fill="#fff" stroke="#1b2340" stroke-width="1.5"/><circle cx="6" cy="2" r="3.6" fill="#fff" stroke="#1b2340" stroke-width="1.5"/><circle cx="-5.3" cy="2.5" r="1.6" fill="#1b2340"/><circle cx="6.7" cy="2.5" r="1.6" fill="#1b2340"/><path d="M-4 8 q4 3 8 0" fill="none" stroke="#1b2340" stroke-width="1.5" stroke-linecap="round"/><circle cx="-8" cy="13" r="3.5" fill="#333" stroke="#1b2340" stroke-width="1.5"/><circle cx="8" cy="13" r="3.5" fill="#333" stroke="#1b2340" stroke-width="1.5"/></g>';
+  el('g',{'class':'bob'},me).innerHTML='<g transform="translate(30 -20)"><ellipse cx="0" cy="18" rx="12" ry="3.5" fill="#1b2340" opacity=".3"/><rect x="-15" y="-14" width="30" height="26" rx="6" fill="#ff3b30" stroke="#1b2340" stroke-width="2.5"/><rect x="-11" y="-10" width="22" height="7" rx="2" fill="#bfe6ff" stroke="#1b2340" stroke-width="1.5"/><circle cx="-6" cy="2" r="3.6" fill="#fff" stroke="#1b2340" stroke-width="1.5"/><circle cx="6" cy="2" r="3.6" fill="#fff" stroke="#1b2340" stroke-width="1.5"/><circle cx="-5.3" cy="2.5" r="1.6" fill="#1b2340"/><circle cx="6.7" cy="2.5" r="1.6" fill="#1b2340"/><path d="M-4 8 q4 3 8 0" fill="none" stroke="#1b2340" stroke-width="1.5" stroke-linecap="round"/><circle cx="-8" cy="13" r="3.5" fill="#333" stroke="#1b2340" stroke-width="1.5"/><circle cx="8" cy="13" r="3.5" fill="#333" stroke="#1b2340" stroke-width="1.5"/></g>';
 
   // 镜头
   var view=FULL.slice(), viewAnim=0;
@@ -486,10 +486,9 @@ td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertic
     for(var i=0;i<k.length;i++)k[i].setAttribute('transform','translate('+k[i]._x+' '+k[i]._y+') scale('+(k[i]===me?u:s)+')');
     svg.classList.toggle('far',u>1.75);
   }
-  var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
   function fly(to,ms){
     cancelAnimationFrame(viewAnim);
-    if(still||!ms){apply(to);return}
+    if(!ms){apply(to);return}
     var from=view.slice(),t0=performance.now();
     (function tick(now){
       var t=Math.min(1,(now-t0)/ms),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -510,7 +509,7 @@ td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertic
   function travel(s){
     cancelAnimationFrame(meAnim);
     var pts=[];s.segs.forEach(function(g){pts=pts.concat(g.pts)});
-    if(still||pts.length<2){me._x=s.at[0];me._y=s.at[1];apply(view);return}
+    if(pts.length<2){me._x=s.at[0];me._y=s.at[1];apply(view);return}
     var len=[0];for(var i=1;i<pts.length;i++)len[i]=len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
     var total=len[len.length-1],ms=Math.min(3200,900+total*2.2),t0=performance.now()+500;
     me._x=pts[0][0];me._y=pts[0][1];
